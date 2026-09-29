@@ -22,9 +22,9 @@
         <div id="overtime-label">⚠️ TEMPO EXCEDIDO ⚠️</div>
     </main>
 
-    <div id="hover-trigger" onmouseover="showUI()"></div>
+    <div id="hover-trigger" onmouseover="body.classList.remove('hidden-ui')"></div>
 
-    <footer id="control-layer" onmouseleave="hideUI()">
+    <footer id="control-layer" onmouseleave="body.classList.add('hidden-ui')">
         <div class="input-row">
             <div class="input-group">
                 <label>Produção</label>

@@ -24,6 +24,21 @@ const timerTxt = document.getElementById('main-timer');
 const statusTxt = document.getElementById('status-header');
 const overtimeLabel = document.getElementById('overtime-label');
 const bgImageLayer = document.getElementById('bg-image-layer');
+const btnPause = document.querySelector('.btn-pause');
+
+// Remove todas as cores de fundo e aplica (opcionalmente) a nova
+const setBg = (cls) => {
+    body.classList.remove('bg-success', 'bg-warning', 'bg-danger', 'bg-orange');
+    if (cls) body.classList.add(cls);
+};
+
+// Etapa -> id do input de configuração
+const CFG_ID = {
+    'PRODUÇÃO': 'cfg-producao',
+    'APRESENTAÇÃO': 'cfg-apresentacao',
+    'SAÍDA QUADRILHA': 'cfg-saida',
+    'LIMPEZA ARRAIAL': 'cfg-limpeza'
+};
 
 // Configuração padrão de tempos (em minutos) caso não haja nada salvo no navegador
 const DEFAULTS = { 
@@ -88,15 +103,13 @@ function togglePause() {
     if (!countdown || currentMode === "") return;
     
     isPaused = !isPaused;
-    const btnPause = document.querySelector('.btn-pause');
-    
     if (isPaused) {
         body.classList.add('paused-state');
         statusTxt.innerText = "PAUSADO";
-        if (btnPause) btnPause.innerText = "Retomar (Espaço)";
+        btnPause.innerText = "Retomar (Espaço)";
     } else {
         body.classList.remove('paused-state');
-        if (btnPause) btnPause.innerText = "Pausar (Espaço)";
+        btnPause.innerText = "Pausar (Espaço)";
         
         // Reconstrói o letreiro em tempo real baseado no estágio em que foi despausado
         if (isOvertime) {
@@ -120,20 +133,13 @@ function initTimer(mode) {
     isOvertime = false;
     isPaused = false; // Reseta o estado de pausa ao iniciar um novo ciclo
     
-    const btnPause = document.querySelector('.btn-pause');
-    if (btnPause) btnPause.innerText = "Pausar (Espaço)";
+    btnPause.innerText = "Pausar (Espaço)";
     
     // Altera classes CSS do corpo para ocultar a interface de inputs e resetar cores antigas
     body.classList.add('hidden-ui', 'counting');
-    body.classList.remove('bg-success', 'bg-warning', 'bg-danger', 'bg-orange', 'paused-state');
+    body.classList.remove('paused-state');
     
-    let configId = '';
-    switch(mode) {
-        case 'PRODUÇÃO': configId = 'cfg-producao'; break;
-        case 'APRESENTAÇÃO': configId = 'cfg-apresentacao'; break;
-        case 'SAÍDA QUADRILHA': configId = 'cfg-saida'; break;
-        case 'LIMPEZA ARRAIAL': configId = 'cfg-limpeza'; break;
-    }
+    const configId = CFG_ID[mode];
     
     // Captura os minutos configurados no input do HTML, salva no cache e converte para segundos totais
     const mins = document.getElementById(configId).value;
@@ -143,11 +149,7 @@ function initTimer(mode) {
     statusTxt.innerText = mode;
     
     // Define a identidade de cores padrão de cada etapa do evento
-    if (currentMode === 'APRESENTAÇÃO') {
-        body.classList.add('bg-success');
-    } else if (currentMode === 'SAÍDA QUADRILHA' || currentMode === 'LIMPEZA ARRAIAL') {
-        body.classList.add('bg-orange');
-    }
+    setBg({ 'APRESENTAÇÃO': 'bg-success', 'SAÍDA QUADRILHA': 'bg-orange', 'LIMPEZA ARRAIAL': 'bg-orange' }[mode]);
     
     statusTxt.style.color = "var(--accent-color)";
     timerTxt.style.color = "var(--accent-color)";
@@ -165,8 +167,7 @@ function initTimer(mode) {
             
             // Regra especial da Apresentação: Faltando 5 minutos (300 segundos), entra em RETA FINAL (Amarelo)
             if (currentMode === 'APRESENTAÇÃO' && totalSeconds <= 300 && totalSeconds > 0) {
-                body.classList.remove('bg-success', 'bg-danger', 'bg-orange');
-                body.classList.add('bg-warning');
+                setBg('bg-warning');
                 statusTxt.innerText = "RETA FINAL";
                 statusTxt.style.color = 'var(--warning-color)';
                 timerTxt.style.color = 'var(--warning-color)';
@@ -176,14 +177,11 @@ function initTimer(mode) {
             if (totalSeconds <= 0) {
                 if (currentMode === 'PRODUÇÃO') {
                     // Quando a produção encerra, engata automaticamente a etapa de Apresentação
-                    clearInterval(countdown);
-                    body.classList.remove('bg-success', 'bg-warning', 'bg-danger', 'bg-orange');
                     initTimer('APRESENTAÇÃO');
                 } else if (currentMode === 'APRESENTAÇÃO') {
                     // Se estourar o tempo da apresentação, ativa o modo Overtime (Contagem progressiva de atraso)
                     isOvertime = true;
-                    body.classList.remove('bg-success', 'bg-warning', 'bg-orange');
-                    body.classList.add('bg-danger');
+                    setBg('bg-danger');
                     overtimeLabel.style.visibility = 'visible';
                     statusTxt.innerText = "TEMPO ESGOTADO";
                     statusTxt.style.color = 'var(--danger-color)';
@@ -234,25 +232,11 @@ function stopAll() {
     statusTxt.style.color = "#ffffff";
     overtimeLabel.style.visibility = 'hidden';
     
-    const btnPause = document.querySelector('.btn-pause');
-    if (btnPause) btnPause.innerText = "Pausar (Espaço)";
+    btnPause.innerText = "Pausar (Espaço)";
     
-    body.classList.remove('bg-success', 'bg-warning', 'bg-danger', 'bg-orange', 'counting', 'paused-state');
-    showUI();
-}
-
-/**
- * Remove a classe que esconde o painel de configurações, tornando o rodapé visível.
- */
-function showUI() {
+    setBg();
+    body.classList.remove('counting', 'paused-state');
     body.classList.remove('hidden-ui');
-}
-
-/**
- * Adiciona a classe que esconde o painel de configurações (geralmente disparado ao tirar o mouse do rodapé).
- */
-function hideUI() {
-    body.classList.add('hidden-ui');
 }
 
 /**
